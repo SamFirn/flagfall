@@ -84,15 +84,15 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 /* CLASSIC */
 [data-theme=classic]{--c-bg:#05070c;--c-mid:#0b0f17;--c-line:rgba(255,255,255,.07);--c-midink:#cbd6ea}
 [data-theme=classic] .panel{--p:#12161f;--pa:#20304a;--dg:#f2f6ff;--fnt:'Rajdhani'}
-/* CHESS.COM */
-[data-theme=chesscom]{--c-bg:#262421;--c-mid:#21201d;--c-line:rgba(255,255,255,.08);--c-midink:#bcefa0}
-[data-theme=chesscom] .panel{--p:#312e2b;--pa:#4b7a34;--dg:#f4f4f2;--fnt:'DM Sans'}
-[data-theme=chesscom] .panel.active{--dg:#ffffff}
-/* LICHESS */
-[data-theme=lichess]{--c-bg:#161512;--c-mid:#2b2926;--c-line:rgba(255,255,255,.08);--c-midink:#d0c8bd}
-[data-theme=lichess] .panel{--p:#f0ece5;--pa:#d6e7ff;--dg:#2b2b2b;--fnt:'Chivo Mono'}
-[data-theme=lichess] .panel.active{--p:#bcd9ff;--pa:#bcd9ff;--dg:#123}
-[data-theme=lichess] .panel.idle{opacity:.62}
+/* FOREST — online green board look */
+[data-theme=forest]{--c-bg:#262421;--c-mid:#21201d;--c-line:rgba(255,255,255,.08);--c-midink:#bcefa0}
+[data-theme=forest] .panel{--p:#312e2b;--pa:#4b7a34;--dg:#f4f4f2;--fnt:'DM Sans'}
+[data-theme=forest] .panel.active{--dg:#ffffff}
+/* FROST — clean minimal light look */
+[data-theme=frost]{--c-bg:#161512;--c-mid:#2b2926;--c-line:rgba(255,255,255,.08);--c-midink:#d0c8bd}
+[data-theme=frost] .panel{--p:#f0ece5;--pa:#d6e7ff;--dg:#2b2b2b;--fnt:'Chivo Mono'}
+[data-theme=frost] .panel.active{--p:#bcd9ff;--pa:#bcd9ff;--dg:#123}
+[data-theme=frost] .panel.idle{opacity:.62}
 /* DGT DIGITAL (tournament board clock) */
 [data-theme=dgt]{--c-bg:#0c0c0c;--c-mid:#161616;--c-line:#2a2a2a;--c-midink:#9ffb9f}
 [data-theme=dgt] .panel{--p:#c3c9bf;--pa:#c3c9bf;--dg:#101510;--fnt:'DSEG7'}
@@ -180,8 +180,8 @@ const PRESETS=[
 ];
 const THEMES=[
   {id:'classic',name:'Classic',tag:'clean',bg:'#12161f',dg:'#f2f6ff',fnt:"'Rajdhani'"},
-  {id:'chesscom',name:'Chess.com',tag:'popular',bg:'#312e2b',dg:'#8fce5b',fnt:"'DM Sans'"},
-  {id:'lichess',name:'Lichess',tag:'popular',bg:'#dfeeff',dg:'#123',fnt:"'Chivo Mono'"},
+  {id:'forest',name:'Forest',tag:'online',bg:'#312e2b',dg:'#8fce5b',fnt:"'DM Sans'"},
+  {id:'frost',name:'Frost',tag:'online',bg:'#dfeeff',dg:'#123',fnt:"'Chivo Mono'"},
   {id:'dgt',name:'DGT Board',tag:'tournament',bg:'#c3c9bf',dg:'#101510',fnt:"'DSEG7',monospace"},
   {id:'vintage',name:'Vintage Wood',tag:'mechanical',bg:'#e8dcc0',dg:'#3a2a17',fnt:'Georgia,serif'},
   {id:'neon',name:'Neon',tag:'weird',bg:'#160f2b',dg:'#00f0ff',fnt:"'Orbitron'"},
@@ -278,7 +278,7 @@ function beep(freq,dur=.05){try{ac=ac||new(window.AudioContext||window.webkitAud
 // keyboard: space = switch active (for desktop testing)
 addEventListener('keydown',e=>{if(e.code==='Space'&&st&&st.started&&!st.flagged){e.preventDefault();if(st.running)press(st.active);}else if(e.code==='KeyP')togglePause();});
 
-// deep-link support (e.g. Chess Stops "Start a clock" → chess-clock/?theme=chesscom&min=5&inc=3&start=1)
+// deep-link support (e.g. Chess Stops "Start a clock" → chess-clock/?theme=forest&min=5&inc=3&start=1)
 {const q=new URLSearchParams(location.search);
  if(q.has('theme'))sel.theme=q.get('theme');
  if(q.has('min'))sel.min=+q.get('min')||sel.min;
