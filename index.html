@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>Flagfall — Chess Clock</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flagfall">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@600;800&family=Rajdhani:wght@600;700&family=Chivo+Mono:wght@700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 7-segment font for the digital/DGT/bomb skins (falls back to mono if CDN blocked) */
+@font-face{font-family:'DSEG7';src:url('https://cdn.jsdelivr.net/npm/dseg@0.46.0/fonts/DSEG7-Classic/DSEG7Classic-Bold.woff2') format('woff2');font-display:swap}
+
+:root{--ink:#e9eef7;--dim:#8798b5;--bg:#0b0f17;--card:#141b28;--line:rgba(255,255,255,.08);--accent:#4ea1ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+/* ---------- SETUP ---------- */
+#setup{height:100dvh;overflow-y:auto;overflow-x:hidden;padding:26px 18px calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0 22px}
+.brand .k{font-size:30px}
+.brand h1{font-size:24px;font-weight:700;letter-spacing:.5px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);margin:20px 4px 9px}
+.grp{margin-bottom:6px}
+.grp .cat{font-size:11px;color:var(--dim);margin:0 4px 6px;font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chip{min-width:0;padding:12px 4px;border-radius:13px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:700;text-align:center;transition:.12s;line-height:1.15}
+.chip small{display:block;font-size:10px;color:var(--dim);font-weight:600;margin-top:2px}
+.chip.on{border-color:var(--accent);background:rgba(78,161,255,.14);color:#cfe4ff}
+.chip.on small{color:#9fc6ff}
+.custom{display:flex;gap:10px;margin-top:10px}
+.custom label{flex:1;font-size:12px;color:var(--dim)}
+.custom input{width:100%;margin-top:5px;padding:12px;border-radius:11px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:16px;font-family:inherit;text-align:center;font-weight:700;outline:none}
+.custom input:focus{border-color:var(--accent)}
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tcard{min-width:0;border-radius:14px;overflow:hidden;border:2px solid var(--line);cursor:pointer;transition:.12s;background:var(--card)}
+.tcard.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(78,161,255,.25)}
+.tprev{height:58px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.tname{font-size:12px;font-weight:700;padding:8px 10px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.tname .tag{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.start{width:100%;margin-top:26px;padding:17px;border-radius:15px;background:var(--accent);color:#04122b;font-size:17px;font-weight:800;letter-spacing:.3px;box-shadow:0 8px 22px rgba(78,161,255,.35)}
+.start:active{transform:translateY(1px)}
+.hint{text-align:center;font-size:12px;color:var(--dim);margin-top:14px}
+
+/* ---------- CLOCK ---------- */
+#clock{display:none;position:fixed;inset:0;z-index:10;height:100dvh;flex-direction:column;background:var(--c-bg,#05070c)}
+#clock.show{display:flex}
+.panel{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:background .15s,color .15s;cursor:pointer}
+.panel .inner{display:flex;flex-direction:column;align-items:center;gap:8px}
+.panel.top .inner{transform:rotate(180deg)}
+.time{font-size:19vw;line-height:.95;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+@media(min-width:520px){.time{font-size:98px}}
+.meta{font-size:13px;font-weight:700;letter-spacing:1px;opacity:.72;text-transform:uppercase;display:flex;gap:12px;align-items:center}
+.flagpill{display:none;font-size:12px;font-weight:800;padding:3px 10px;border-radius:20px;background:#e5484d;color:#fff;letter-spacing:.5px}
+.panel.flagged .flagpill{display:inline-block}
+.panel.idle{opacity:.5}
+.panel.active{}
+/* center control bar */
+.mid{height:60px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:26px;background:var(--c-mid,#0b0f17);border-top:1px solid var(--c-line,rgba(255,255,255,.07));border-bottom:1px solid var(--c-line,rgba(255,255,255,.07));z-index:5}
+.mid button{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--c-midink,#cbd6ea);background:rgba(255,255,255,.06)}
+.mid button:active{transform:scale(.92)}
+.mid .move{font-size:12px;color:var(--c-midink,#8798b5);font-weight:700;min-width:54px;text-align:center;opacity:.8}
+.pausedlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:8;font-size:20px;font-weight:800;letter-spacing:2px;color:#fff}
+#clock.paused .pausedlay{display:flex}
+.taphint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.6;font-weight:700}
+.panel.top .taphint{top:14px;bottom:auto;transform:translateX(-50%) rotate(180deg)}
+
+/* ===================== THEMES ===================== */
+/* default vars used by clock: --c-bg --c-mid --c-line --c-midink and per-panel --p / --pa (active) --dg (digit) --fnt */
+.time{font-family:var(--fnt,'Rajdhani'),system-ui,sans-serif;color:var(--dg,#fff)}
+.panel{background:var(--p,#12161f);color:var(--dg,#fff)}
+.panel.active{background:var(--pa,#1b2637)}
+.panel.low .time{color:var(--low,#ff5a5a)!important}
+
+/* CLASSIC */
+[data-theme=classic]{--c-bg:#05070c;--c-mid:#0b0f17;--c-line:rgba(255,255,255,.07);--c-midink:#cbd6ea}
+[data-theme=classic] .panel{--p:#12161f;--pa:#20304a;--dg:#f2f6ff;--fnt:'Rajdhani'}
+/* CHESS.COM */
+[data-theme=chesscom]{--c-bg:#262421;--c-mid:#21201d;--c-line:rgba(255,255,255,.08);--c-midink:#bcefa0}
+[data-theme=chesscom] .panel{--p:#312e2b;--pa:#4b7a34;--dg:#f4f4f2;--fnt:'DM Sans'}
+[data-theme=chesscom] .panel.active{--dg:#ffffff}
+/* LICHESS */
+[data-theme=lichess]{--c-bg:#161512;--c-mid:#2b2926;--c-line:rgba(255,255,255,.08);--c-midink:#d0c8bd}
+[data-theme=lichess] .panel{--p:#f0ece5;--pa:#d6e7ff;--dg:#2b2b2b;--fnt:'Chivo Mono'}
+[data-theme=lichess] .panel.active{--p:#bcd9ff;--pa:#bcd9ff;--dg:#123}
+[data-theme=lichess] .panel.idle{opacity:.62}
+/* DGT DIGITAL (tournament board clock) */
+[data-theme=dgt]{--c-bg:#0c0c0c;--c-mid:#161616;--c-line:#2a2a2a;--c-midink:#9ffb9f}
+[data-theme=dgt] .panel{--p:#c3c9bf;--pa:#c3c9bf;--dg:#101510;--fnt:'DSEG7'}
+[data-theme=dgt] .panel.active{--p:#d7e6c9}
+[data-theme=dgt] .time{letter-spacing:2px}
+/* VINTAGE WOOD (mechanical vibe) */
+[data-theme=vintage]{--c-bg:#3a2415;--c-mid:#2c1b0f;--c-line:#5a3a22;--c-midink:#e9cfa6}
+[data-theme=vintage] .panel{--p:#e8dcc0;--pa:#f3ead2;--dg:#3a2a17;--fnt:'DM Sans'}
+[data-theme=vintage] .time{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700}
+/* NEON / SYNTHWAVE */
+[data-theme=neon]{--c-bg:#100a1f;--c-mid:#150d2b;--c-line:#3a1f6b;--c-midink:#ff6ad5}
+[data-theme=neon] .panel{--p:#160f2b;--pa:#1e1240;--dg:#00f0ff;--fnt:'Orbitron'}
+[data-theme=neon] .panel.active{--dg:#ff37e6}
+[data-theme=neon] .time{text-shadow:0 0 8px currentColor,0 0 22px currentColor}
+/* TERMINAL / HACKER */
+[data-theme=terminal]{--c-bg:#000;--c-mid:#050805;--c-line:#0f2a0f;--c-midink:#39ff5e}
+[data-theme=terminal] .panel{--p:#020402;--pa:#031403;--dg:#39ff5e;--fnt:'Chivo Mono'}
+[data-theme=terminal] .time{text-shadow:0 0 6px rgba(57,255,94,.6)}
+[data-theme=terminal] .panel::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 4px);pointer-events:none}
+/* GAME BOY (ties to Hatch) */
+[data-theme=gameboy]{--c-bg:#0f380f;--c-mid:#0b2a0b;--c-line:#1e5c1e;--c-midink:#9bbc0f}
+[data-theme=gameboy] .panel{--p:#9bbc0f;--pa:#b7d13a;--dg:#0f380f;--fnt:'Press Start 2P'}
+[data-theme=gameboy] .time{font-size:12vw;letter-spacing:0}
+@media(min-width:520px){[data-theme=gameboy] .time{font-size:60px}}
+/* BOMB */
+[data-theme=bomb]{--c-bg:#0a0000;--c-mid:#180404;--c-line:#3a0f0f;--c-midink:#ff8a8a}
+[data-theme=bomb] .panel{--p:#160303;--pa:#2a0606;--dg:#ff2e2e;--fnt:'DSEG7'}
+[data-theme=bomb] .time{text-shadow:0 0 10px rgba(255,46,46,.6);letter-spacing:2px}
+[data-theme=bomb] .panel.low{animation:shake .3s infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<div id="setup"><div class="wrap">
+  <div class="brand"><img src="icon.svg" alt="" width="38" height="38" style="border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.4)"><h1>Flagfall</h1></div>
+  <div style="text-align:center;font-size:12px;color:var(--dim);margin:-14px 0 8px;letter-spacing:1px;text-transform:uppercase">The chess clock</div>
+
+  <div class="lbl">Time control</div>
+  <div id="presets"></div>
+  <div class="custom">
+    <label>Minutes<input id="cmin" type="number" min="0" max="180" inputmode="numeric" placeholder="5"></label>
+    <label>Increment (s)<input id="cinc" type="number" min="0" max="60" inputmode="numeric" placeholder="0"></label>
+  </div>
+
+  <div class="lbl">Skin</div>
+  <div class="themes" id="themes"></div>
+
+  <button class="start" onclick="startGame()">Start clock ▸</button>
+  <div class="hint">Tap your side after each move. Long-press the ⟲ to reset.</div>
+</div></div>
+
+<!-- ============ CLOCK ============ -->
+<div id="clock">
+  <div class="panel top idle" id="pTop" onclick="press('top')">
+    <div class="inner"><div class="time" id="tTop">5:00</div>
+      <div class="meta"><span id="mTop">—</span><span class="flagpill">▶ FLAG</span></div></div>
+    <div class="taphint">tap after your move</div>
+    <div class="pausedlay">PAUSED</div>
+  </div>
+  <div class="mid">
+    <button onclick="togglePause()" id="pauseBtn" title="Pause">⏸</button>
+    <span class="move" id="moveInfo">—</span>
+    <button onclick="resetGame()" title="Reset">⟲</button>
+    <button onclick="toSetup()" title="Settings">⚙</button>
+  </div>
+  <div class="panel bottom idle" id="pBot" onclick="press('bottom')">
+    <div class="inner"><div class="time" id="tBot">5:00</div>
+      <div class="meta"><span id="mBot">—</span><span class="flagpill">▶ FLAG</span></div></div>
+    <div class="taphint">tap after your move</div>
+    <div class="pausedlay">PAUSED</div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// ---- presets ----
+const PRESETS=[
+  {cat:'Bullet',items:[[1,0],[1,1],[2,1]]},
+  {cat:'Blitz', items:[[3,0],[3,2],[5,0],[5,3]]},
+  {cat:'Rapid', items:[[10,0],[10,5],[15,10]]},
+  {cat:"Gentleman's", items:[[11,6]]},
+  {cat:'Classical',items:[[30,0],[30,20],[60,0]]},
+];
+const THEMES=[
+  {id:'classic',name:'Classic',tag:'clean',bg:'#12161f',dg:'#f2f6ff',fnt:"'Rajdhani'"},
+  {id:'chesscom',name:'Chess.com',tag:'popular',bg:'#312e2b',dg:'#8fce5b',fnt:"'DM Sans'"},
+  {id:'lichess',name:'Lichess',tag:'popular',bg:'#dfeeff',dg:'#123',fnt:"'Chivo Mono'"},
+  {id:'dgt',name:'DGT Board',tag:'tournament',bg:'#c3c9bf',dg:'#101510',fnt:"'DSEG7',monospace"},
+  {id:'vintage',name:'Vintage Wood',tag:'mechanical',bg:'#e8dcc0',dg:'#3a2a17',fnt:'Georgia,serif'},
+  {id:'neon',name:'Neon',tag:'weird',bg:'#160f2b',dg:'#00f0ff',fnt:"'Orbitron'"},
+  {id:'terminal',name:'Terminal',tag:'weird',bg:'#020402',dg:'#39ff5e',fnt:"'Chivo Mono'"},
+  {id:'gameboy',name:'Game Boy',tag:'weird',bg:'#9bbc0f',dg:'#0f380f',fnt:"'Press Start 2P'"},
+  {id:'bomb',name:'Bomb',tag:'weird',bg:'#160303',dg:'#ff2e2e',fnt:"'DSEG7',monospace"},
+];
+
+let sel={min:5,inc:0,theme:'classic'};
+try{const s=JSON.parse(localStorage.getItem('cc_sel'));if(s)sel={...sel,...s};}catch(e){}
+
+// render presets
+$('presets').innerHTML=PRESETS.map(g=>`<div class="grp"><div class="cat">${g.cat}</div><div class="chips">${
+  g.items.map(([m,i])=>`<button class="chip" data-m="${m}" data-i="${i}" onclick="pickPreset(${m},${i})">${m}+${i}<small>${m} min</small></button>`).join('')
+}</div></div>`).join('');
+// render themes
+$('themes').innerHTML=THEMES.map(t=>`<div class="tcard" data-t="${t.id}" onclick="pickTheme('${t.id}')">
+  <div class="tprev" style="background:${t.bg};color:${t.dg};font-family:${t.fnt},sans-serif">12:00</div>
+  <div class="tname">${t.name}<span class="tag">${t.tag}</span></div></div>`).join('');
+
+function pickPreset(m,i){sel.min=m;sel.inc=i;$('cmin').value='';$('cinc').value='';syncUI();}
+function pickTheme(id){sel.theme=id;syncUI();}
+function syncUI(){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.m===sel.min&&+c.dataset.i===sel.inc&&!$('cmin').value));
+  document.querySelectorAll('.tcard').forEach(c=>c.classList.toggle('on',c.dataset.t===sel.theme));
+  localStorage.setItem('cc_sel',JSON.stringify(sel));
+}
+$('cmin').addEventListener('input',()=>{const m=+$('cmin').value;if(m>=0){sel.min=m;sel.inc=+$('cinc').value||0;}syncUI();});
+$('cinc').addEventListener('input',()=>{sel.inc=+$('cinc').value||0;if($('cmin').value)sel.min=+$('cmin').value||0;syncUI();});
+syncUI();
+
+// ---- clock state ----
+let st=null, timer=null;
+function baseMs(){return Math.max(1,sel.min)*60000;}
+function startGame(){
+  const base=baseMs();
+  st={time:{top:base,bottom:base},active:null,running:false,started:false,flagged:null,paused:false,inc:sel.inc*1000,moves:{top:0,bottom:0}};
+  $('clock').dataset.theme=sel.theme;
+  $('clock').classList.add('show');$('clock').classList.remove('paused');
+  render();
+  clearInterval(timer);timer=setInterval(tick,50);
+}
+function toSetup(){clearInterval(timer);$('clock').classList.remove('show');}
+function resetGame(){const t=sel.theme;startGame();$('clock').dataset.theme=t;}
+
+function other(s){return s==='top'?'bottom':'top';}
+function press(side){
+  if(!st||st.flagged||st.paused)return;
+  if(!st.started){ st.started=true;st.running=true;st.active=other(side);st.lastTick=Date.now();beep(660);render();return; }
+  if(st.running && st.active===side){        // the player on move finished → their clock stops, opp runs
+    st.time[side]+=st.inc; st.moves[side]++; st.active=other(side); st.lastTick=Date.now(); beep(660); render();
+  }
+  // taps on the non-active side while running are ignored (not your turn to punch)
+}
+function tick(){
+  if(st&&st.running){
+    const now=Date.now(),d=now-st.lastTick;st.lastTick=now;
+    st.time[st.active]-=d;
+    if(st.time[st.active]<=0){st.time[st.active]=0;st.running=false;st.flagged=st.active;beep(180,.4);}
+  }
+  render();
+}
+function fmt(ms){ms=Math.max(0,ms);
+  if(ms<10000)return (ms/1000).toFixed(1);
+  const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60,p=n=>String(n).padStart(2,'0');
+  return h>0?`${h}:${p(m)}:${p(ss)}`:`${m}:${p(ss)}`;
+}
+function render(){
+  if(!st)return;
+  for(const [side,tEl,pEl,mEl] of [['top',$('tTop'),$('pTop'),$('mTop')],['bottom',$('tBot'),$('pBot'),$('mBot')]]){
+    tEl.textContent=fmt(st.time[side]);
+    const isActive=st.running&&st.active===side;
+    pEl.classList.toggle('active',isActive);
+    pEl.classList.toggle('idle',!isActive&&!(st.flagged===side));
+    pEl.classList.toggle('low',st.time[side]<10000&&st.time[side]>0&&isActive);
+    pEl.classList.toggle('flagged',st.flagged===side);
+    mEl.textContent=st.flagged===side?'FLAG FELL':(st.moves[side]?('move '+(st.moves[side]+1)):'ready');
+  }
+  $('pauseBtn').textContent=st.paused?'▶':'⏸';
+  const total=st.moves.top+st.moves.bottom;
+  $('moveInfo').textContent=st.flagged?'game over':(!st.started?'tap to start':('moves '+total));
+  $('clock').classList.toggle('paused',st.paused);
+  document.querySelectorAll('.taphint').forEach(h=>h.style.display=st.started?'none':'block');
+}
+function togglePause(){
+  if(!st||!st.started||st.flagged)return;
+  if(st.running){st.running=false;st.paused=true;}
+  else{st.paused=false;st.running=true;st.lastTick=Date.now();}
+  render();
+}
+// tiny click/flag sound
+let ac;
+function beep(freq,dur=.05){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createGain();o.gain.value=.05;const s=ac.createOscillator();s.type='square';s.frequency.value=freq;s.connect(o);o.connect(ac.destination);s.start();o.gain.setValueAtTime(.05,ac.currentTime);o.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);s.stop(ac.currentTime+dur);if(navigator.vibrate)navigator.vibrate(15);}catch(e){}}
+// keyboard: space = switch active (for desktop testing)
+addEventListener('keydown',e=>{if(e.code==='Space'&&st&&st.started&&!st.flagged){e.preventDefault();if(st.running)press(st.active);}else if(e.code==='KeyP')togglePause();});
+
+// deep-link support (e.g. Chess Stops "Start a clock" → chess-clock/?theme=chesscom&min=5&inc=3&start=1)
+{const q=new URLSearchParams(location.search);
+ if(q.has('theme'))sel.theme=q.get('theme');
+ if(q.has('min'))sel.min=+q.get('min')||sel.min;
+ if(q.has('inc'))sel.inc=+q.get('inc')||0;
+ syncUI(); if(q.get('start'))startGame();}
+</script>
+</body>
+</html>
