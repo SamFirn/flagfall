@@ -2,7 +2,7 @@
   "name": "Flagfall — Chess Clock",
   "short_name": "Flagfall",
   "description": "A beautiful chess clock with skins replicating popular timers — plus a few weird ones.",
-  "start_url": "./",
+  "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
