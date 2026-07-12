@@ -1,5 +1,5 @@
 // Flagfall service worker — app-shell cache (enables install + offline).
-const CACHE = 'flagfall-v1';
+const CACHE = 'flagfall-v2';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
