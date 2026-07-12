@@ -123,6 +123,19 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 [data-theme=bomb] .time{text-shadow:0 0 10px rgba(255,46,46,.6);letter-spacing:2px}
 [data-theme=bomb] .panel.low{animation:shake .3s infinite}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* ---------- ADD TO HOME SCREEN ---------- */
+#a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;max-width:496px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:13px 13px 13px 15px;display:none;align-items:center;gap:11px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#a2hs.show{display:flex;animation:a2hsUp .28s ease}
+@keyframes a2hsUp{from{transform:translateY(22px);opacity:0}to{transform:translateY(0);opacity:1}}
+#a2hs .ic{font-size:25px;flex-shrink:0}
+#a2hs .txt{flex:1;min-width:0}
+#a2hs .txt b{font-size:14px;font-weight:700;display:block}
+#a2hs .txt span{font-size:12px;color:var(--dim);line-height:1.35;display:block;margin-top:2px}
+#a2hs .act{flex-shrink:0;padding:10px 15px;border-radius:11px;background:var(--accent);color:#04122b;font-size:14px;font-weight:800}
+#a2hs .act:active{transform:translateY(1px)}
+#a2hs .x{flex-shrink:0;width:30px;height:30px;border-radius:50%;color:var(--dim);font-size:17px;background:rgba(255,255,255,.05)}
+.shareglyph{display:inline-block;font-weight:800;color:var(--accent)}
 </style>
 <!-- Privacy-friendly, cookieless view counter (GoatCounter — free, GDPR-safe, no consent banner). -->
 <script>
@@ -178,6 +191,14 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
     <div class="taphint">tap after your move</div>
     <div class="pausedlay">PAUSED</div>
   </div>
+</div>
+
+<!-- ============ ADD TO HOME SCREEN ============ -->
+<div id="a2hs">
+  <div class="ic">📲</div>
+  <div class="txt"><b>Add Flagfall to your phone</b><span id="a2hsMsg">One-tap, full-screen, works offline.</span></div>
+  <button class="act" id="a2hsBtn">Install</button>
+  <button class="x" id="a2hsX" title="Not now" aria-label="Dismiss">×</button>
 </div>
 
 <script>
@@ -296,6 +317,45 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&st&&st.started&&!st.flagged)
  if(q.has('min'))sel.min=+q.get('min')||sel.min;
  if(q.has('inc'))sel.inc=+q.get('inc')||0;
  syncUI(); if(q.get('start'))startGame();}
+
+// ---- PWA: service worker + "Add to Home Screen" ----
+if('serviceWorker' in navigator)
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+(function(){
+  const bar=$('a2hs'),btn=$('a2hsBtn'),x=$('a2hsX'),msg=$('a2hsMsg');
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ua=navigator.userAgent;
+  const isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const iosCanA2HS=isIOS&&!/crios|fxios|edgios/i.test(ua); // only Safari can Add to Home Screen on iOS
+  const dismissed=localStorage.getItem('cc_a2hs')==='1';
+  let deferred=null;
+  const show=()=>{ if(!dismissed&&!standalone) bar.classList.add('show'); };
+  const hide=()=>bar.classList.remove('show');
+  const remember=()=>localStorage.setItem('cc_a2hs','1');
+  x.onclick=()=>{ hide(); remember(); };
+
+  // Android / Chromium desktop: capture the native install prompt, fire it from our button
+  addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault(); deferred=e;
+    btn.style.display=''; msg.textContent='One-tap, full-screen, works offline.';
+    show();
+  });
+  btn.onclick=async()=>{
+    if(!deferred)return;
+    deferred.prompt();
+    const r=await deferred.userChoice.catch(()=>({outcome:'dismissed'}));
+    deferred=null; hide(); if(r.outcome==='accepted')remember();
+  };
+  addEventListener('appinstalled',()=>{ hide(); remember(); });
+
+  // iOS Safari: no programmatic install → show the manual Share → Add to Home Screen hint
+  if(iosCanA2HS&&!standalone&&!dismissed){
+    btn.style.display='none';
+    msg.innerHTML='Tap <span class="shareglyph">⎋ Share</span>, then <b style="display:inline">Add to Home Screen</b>.';
+    setTimeout(show,1400);
+  }
+})();
 </script>
 </body>
 </html>
