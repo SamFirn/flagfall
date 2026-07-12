@@ -124,6 +124,18 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 [data-theme=bomb] .panel.low{animation:shake .3s infinite}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 </style>
+<!-- Privacy-friendly, cookieless view counter (GoatCounter — free, GDPR-safe, no consent banner). -->
+<script>
+(function () {
+  var GC = 'https://samfirn.goatcounter.com/count';   // Kupo's GoatCounter (shared w/ Hatch)
+  if (!GC) return;
+  // Record Flagfall under its own path so it stays separate from Hatch's "/" in the dashboard.
+  window.goatcounter = { path: '/flagfall' };
+  var s = document.createElement('script');
+  s.async = true; s.src = '//gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', GC);
+  document.head.appendChild(s);
+})();
+</script>
 </head>
 <body>
 
